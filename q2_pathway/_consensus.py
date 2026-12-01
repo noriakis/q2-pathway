@@ -53,8 +53,7 @@ def fisher_combine(pvalues: list[float] | np.ndarray) -> float:
     if p.size == 0:
         return np.nan
     p = np.clip(p, 1e-15, 1.0)
-    statistic = -2.0 * np.log(p).sum()
-    return float(stats.chi2.sf(statistic, 2 * p.size))
+    return float(stats.combine_pvalues(p, method="fisher").pvalue)
 
 
 def _standardize_gsea(frame: pd.DataFrame) -> pd.DataFrame:
