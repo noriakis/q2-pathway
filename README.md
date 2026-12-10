@@ -35,7 +35,7 @@ This plugin is used to analyze the functional prediction results from 16S rRNA g
 
 `infer` module can perform an inferrence based on Piphillin or Tax4Fun2 algorithm. The Tax4Fun2 software and algorithm will be downloaded and installed at the first command launch of `infer-t4f2` (the original files can be found [here](https://zenodo.org/records/10035668) under GNU General Public License v3.0 or later).
 
-For `Piphillin`, the databases can be found [here](https://w5po.myqnapcloud.com/share.cgi?ssid=31eb216b0449478984c4fc311c9bc4bb). The databases are built from RefSeq ([NCBI usage policies](https://www.ncbi.nlm.nih.gov/home/about/policies/)), Genome Taxonomy Database (GTDB, [CC BY-SA 4.0](https://gtdb.ecogenomic.org/downloads)), and the Unified Human Gastrointestinal Genome (UHGG, [Licensing](https://www.ebi.ac.uk/licencing/)).
+For `Piphillin`, the databases can be found [here](https://univtokyo-my.sharepoint.com/:f:/g/personal/3246756956_utac_u-tokyo_ac_jp/IgBcD14kRKHCQZ3vtcgfhjNUAbE27RUvPdMf5mLdonbIPdY?e=J4YWcJ). The databases are built from RefSeq ([NCBI usage policies](https://www.ncbi.nlm.nih.gov/home/about/policies/)), Genome Taxonomy Database (GTDB, [CC BY-SA 4.0](https://gtdb.ecogenomic.org/downloads)), and the Unified Human Gastrointestinal Genome (UHGG, [Licensing](https://www.ebi.ac.uk/licencing/)).
 
 Suppose that `rep-seqs.qza` is an artifact containing the representative sequence (of ASV or OTU) and `table-dada2.qza` contains the count table of the sequences:
 
@@ -88,6 +88,32 @@ qiime pathway kegg \
     --p-pathway-id ko00240 \
     --o-visualization pathway_output
 ```
+
+## Build a custom Piphillin database
+
+With `q2-pathway` installed in your active QIIME 2 environment, prepare these three files using the same reference genome IDs throughout:
+
+- `16S_seqs.fasta` — one representative 16S rRNA gene sequence per genome, with the genome ID as the first token of each FASTA header.
+- `16S_cn.tsv` — a two-column, headerless TSV with the genome ID and its positive 16S copy number.
+- `ko_copynum.tsv` — a TSV with a header, genome IDs in the first column, and KEGG Orthology (KO) IDs as the remaining column names. Use non-negative copy numbers and `0` for absent KOs.
+
+```bash
+q2-pathway-build-db \
+  --sequences 16S_seqs.fasta \
+  --copy-numbers 16S_cn.tsv \
+  --ko-copy-numbers ko_copynum.tsv \
+  --output-dir my-database \
+  --database-name my-database \
+  --source-version v1
+
+qiime tools import \
+  --type PiphillinDatabase \
+  --input-path my-database \
+  --output-path my-database.qza
+```
+
+You can pass `my-database.qza` to `qiime pathway infer` with `--i-database`.
+KEGG data are copyrighted by Kanehisa Laboratories. Non-academic use requires a licence. See the [KEGG terms of use](https://www.kegg.jp/kegg/legal.html).
 
 ## Bugs and errors
 
