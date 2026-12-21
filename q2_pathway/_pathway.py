@@ -160,11 +160,7 @@ def kegg(
                 valdic = val.to_dict()
                 valdics[prefix] = valdic
             elif method == "aldex2":
-                """
-                We should invert the levels when using effect in ALDEx2
-                """
                 sort_col = "wi.ep"
-                prefix = column + "_" + level2 + "_vs_" + level1
                 prefixes.append(prefix)
 
                 """
@@ -192,6 +188,8 @@ def kegg(
                     aldeximagepath,
                     str(mc_samples),
                     output_dir,
+                    level1,
+                    level2,
                 ]
                 try:
                     res = subprocess.run(cmd, check=True)
@@ -586,6 +584,8 @@ def _r_method_statistics(
                 image_path,
                 str(mc_samples),
                 work_dir,
+                str(level1),
+                str(level2),
             ],
             check=True,
         )
@@ -1065,15 +1065,12 @@ def gsea(
                 level1 = comb[0]
                 level2 = comb[1]
                 contrast_id = f"{column}__{level1}_vs_{level2}"
+                prefix = f"{dataset_name}_{column}_{level1}_vs_{level2}"
 
                 if method == "t":
                     """
                     T-statistics from scipy.stats.ttest_ind
                     """
-                    prefix = (
-                        dataset_name + "_" + column + "_" + level1 + "_vs_" + level2
-                    )
-
                     a = metadata_df_filt[
                         metadata_df_filt[column] == level1
                     ].index.tolist()
@@ -1094,13 +1091,6 @@ def gsea(
                         header=None,
                     )
                 elif method == "aldex2":
-                    """
-                    We should invert the levels when using effect
-                    """
-                    prefix = (
-                        dataset_name + "_" + column + "_" + level2 + "_vs_" + level1
-                    )
-
                     metapath = path.join(output_dir, "meta_aldex2.tsv")
                     kotablepath = path.join(output_dir, "ko_table.tsv")
                     aldexpath = path.join(output_dir, "aldex2_res_" + prefix + ".tsv")
@@ -1127,6 +1117,8 @@ def gsea(
                         aldeximagepath,
                         str(mc_samples),
                         output_dir,
+                        level1,
+                        level2,
                     ]
                     try:
                         res = subprocess.run(cmd, check=True)
@@ -1169,9 +1161,6 @@ def gsea(
                     for the better reproduciblity.
                     """
                     sort_col = "padj"
-                    prefix = (
-                        dataset_name + "_" + column + "_" + level1 + "_vs_" + level2
-                    )
 
                     deseq2path = path.join(output_dir, "deseq2_res_" + prefix + ".tsv")
                     deseq2imagepath = path.join(
