@@ -490,25 +490,45 @@ def _safe_output_label(value: str) -> str:
     return label or "unnamed"
 
 
-def _append_method_order(image: Image.Image, table_names: list[str]) -> Image.Image:
-    """Add the left-to-right node subdivision order below a KEGG image."""
-    label = "Node subdivisions (left to right): " + " | ".join(
+def _append_multi_legend(
+    image: Image.Image,
+    table_names: list[str],
+    label: str,
+    colors: list[str],
+    color_limit: float,
+) -> Image.Image:
+    """Place the shared scale and method order outside the KEGG map."""
+    from io import BytesIO
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+    from matplotlib.figure import Figure
+
+    order = "Node subdivisions (left to right): " + " | ".join(
         f"{i + 1}. {name}" for i, name in enumerate(table_names)
     )
-    lines = textwrap.wrap(label, width=105) or [label]
-    from PIL import ImageDraw, ImageFont
+    # Match the two-slope normalization used for the node colors.
+    scale = ScalarMappable(
+        norm=TwoSlopeNorm(vmin=-color_limit, vcenter=0, vmax=color_limit),
+        cmap=LinearSegmentedColormap.from_list("kegg", colors),
+    )
+    figure = Figure(figsize=(5, 0.16), dpi=100)
+    axis = figure.add_axes([0, 0, 1, 1])
+    figure.colorbar(
+        scale, cax=axis, orientation="horizontal",
+        ticks=np.linspace(-color_limit, color_limit, 5), format="%.3g",
+    )
+    axis.set_title(textwrap.fill(label, 65), fontsize=11, pad=8, parse_math=False)
+    axis.set_xlabel(textwrap.fill(order, 80), fontsize=10, labelpad=8, parse_math=False)
 
-    try:
-        font = ImageFont.truetype("DejaVuSans.ttf", 14)
-    except OSError:
-        font = ImageFont.load_default()
-    line_height = 20
-    footer_height = 12 + line_height * len(lines)
-    canvas = Image.new("RGB", (image.width, image.height + footer_height), "white")
-    canvas.paste(image.convert("RGB"), (0, 0))
-    draw = ImageDraw.Draw(canvas)
-    for i, line in enumerate(lines):
-        draw.text((10, image.height + 6 + i * line_height), line, fill="black", font=font)
+    # Include the full extent of the labels, even for long contrasts or names.
+    with BytesIO() as buffer:
+        figure.savefig(buffer, format="png", bbox_inches="tight", pad_inches=0.15,
+                       facecolor="white", transparent=False)
+        with Image.open(buffer) as legend:
+            width = max(image.width, legend.width)
+            canvas = Image.new("RGB", (width, image.height + legend.height), "white")
+            canvas.paste(image, ((width - image.width) // 2, 0))
+            canvas.paste(legend, ((width - legend.width) // 2, image.height))
     return canvas
 
 
@@ -600,7 +620,7 @@ def _r_method_statistics(
 
 def kegg_multi(
     output_dir: str,
-    tables: list[pd.DataFrame],
+    tables: pd.DataFrame,  # QIIME applies the view type to each list element.
     metadata: qiime2.Metadata,
     pathway_id: str,
     tables_name: list[str] = None,
@@ -654,6 +674,7 @@ def kegg_multi(
     if tss:
         tables = [table.div(table.sum(axis=1), axis=0) for table in tables]
 
+    metadata.save(os.path.join(output_dir, "metadata.tsv"))
     harmonization.to_csv(
         os.path.join(output_dir, "sample_harmonization.tsv"), sep="\t", index=False
     )
@@ -812,17 +833,13 @@ def kegg_multi(
                 fill_color="method_colors",
                 transparent_colors=["#BFBFFF", "#FFFFFF", "#BFFFBF"],
             )
-            rendered = pykegg.append_legend(
-                rendered,
-                min_value=-color_limit,
-                max_value=color_limit,
-                center_value=0,
-                two_slope=True,
-                colors=[low_color, mid_color, high_color],
-                width=4,
+            rendered_image = _append_multi_legend(
+                Image.fromarray(rendered),
+                names,
                 label=f"{rank}: {first_level} - {second_level}",
+                colors=[low_color, mid_color, high_color],
+                color_limit=color_limit,
             )
-            rendered_image = _append_method_order(Image.fromarray(rendered), names)
             image_name = f"multi_{safe_contrast}_{_safe_output_label(pathway_id)}.png"
             rendered_image.save(os.path.join(output_dir, image_name))
 
@@ -858,7 +875,10 @@ def kegg_multi(
     q2templates.render(
         index_path,
         output_dir,
-        context={"columns": [quote(filename) for filename in filenames]},
+        context={
+            "columns": [quote(filename) for filename in filenames],
+            "table_label": "Download node statistics as TSV",
+        },
     )
     shutil.copytree(os.path.join(TEMPLATES, "dist"), os.path.join(output_dir, "dist"))
 
