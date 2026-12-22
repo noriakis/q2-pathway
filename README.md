@@ -35,7 +35,7 @@ This plugin is used to analyze the functional prediction results from 16S rRNA g
 
 `infer` module can perform an inferrence based on Piphillin or Tax4Fun2 algorithm. The Tax4Fun2 software and algorithm will be downloaded and installed at the first command launch of `infer-t4f2` (the original files can be found [here](https://zenodo.org/records/10035668) under GNU General Public License v3.0 or later).
 
-For `Piphillin`, the databases can be found [here](https://univtokyo-my.sharepoint.com/:f:/g/personal/3246756956_utac_u-tokyo_ac_jp/IgBcD14kRKHCQZ3vtcgfhjNUAbE27RUvPdMf5mLdonbIPdY?e=J4YWcJ). The databases are built from RefSeq ([NCBI usage policies](https://www.ncbi.nlm.nih.gov/home/about/policies/)), Genome Taxonomy Database (GTDB, [CC BY-SA 4.0](https://gtdb.ecogenomic.org/downloads)), and the Unified Human Gastrointestinal Genome (UHGG, [Licensing](https://www.ebi.ac.uk/licencing/)).
+For `Piphillin`, the databases can be found [here](https://drive.hgc.jp/owncloud/s/FX54GzHe9Lo2STF), hosted at Human Genome Center. The databases are built from RefSeq ([NCBI usage policies](https://www.ncbi.nlm.nih.gov/home/about/policies/)), Genome Taxonomy Database (GTDB, [CC BY-SA 4.0](https://gtdb.ecogenomic.org/downloads)), and the Unified Human Gastrointestinal Genome (UHGG, [Licensing](https://www.ebi.ac.uk/licencing/)).
 
 Suppose that `rep-seqs.qza` is an artifact containing the representative sequence (of ASV or OTU) and `table-dada2.qza` contains the count table of the sequences:
 
